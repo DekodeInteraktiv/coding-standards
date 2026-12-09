@@ -49,3 +49,40 @@ Create a `phpcs.xml.dist` file in your project root with the following contents.
 	<rule ref="DekodeNoAlignment" />
 </ruleset>
 ```
+
+### DekodeSecurity ruleset
+
+`DekodeSecurity` holds sniffs that fail a build on security mistakes in custom WordPress code. It is used next to `Dekode` or `DekodeNoAlignment`:
+
+```xml
+<?xml version="1.0"?>
+<ruleset>
+	<file>.</file>
+	<arg name="extensions" value="php" />
+	<config name="testVersion" value="8.2" />
+	<config name="text_domain" value="block-theme,default" />
+	<rule ref="Dekode" />
+	<rule ref="DekodeSecurity" />
+</ruleset>
+```
+
+The sniffs report errors, so add the rule in the round in which the project's findings are fixed.
+
+| Sniff                                    | Requires                                                      | Documentation                                                      |
+| ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `DekodeSecurity.REST.PermissionCallback` | A capability check on every `register_rest_route()` endpoint. | [docs/REST.PermissionCallback.md](docs/REST.PermissionCallback.md) |
+
+## Development
+
+```sh
+$ composer install
+$ composer lint
+$ composer test
+```
+
+To add a sniff to `DekodeSecurity`:
+
+1. Create `DekodeSecurity/Sniffs/<Category>/<Name>Sniff.php` with the class `<Name>Sniff` in the namespace `DekodeSecurity\Sniffs\<Category>`. PHPCS picks the sniff up as `DekodeSecurity.<Category>.<Name>`, with no change to `ruleset.xml`.
+2. Report what blocks a merge as an error. A build that runs PHPCS with `-n` does not show warnings.
+3. Add the case file `DekodeSecurity/Tests/<Category>/<Name>UnitTest.inc` and the unit test `DekodeSecurity/Tests/<Category>/<Name>UnitTest.php`.
+4. Add the sniff to the table above and give it a page in `docs/`.

@@ -8,3 +8,11 @@ updates:
           time: "09:00"
       labels:
           - "dependencies"
+    - package-ecosystem: github-actions
+      directory: "/"
+      schedule:
+          interval: weekly
+          timezone: Europe/Oslo
+          time: "09:00"
+      labels:
+          - "dependencies"
