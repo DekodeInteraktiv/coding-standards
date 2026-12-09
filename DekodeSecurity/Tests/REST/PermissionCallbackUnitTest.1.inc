@@ -4,9 +4,8 @@
  *
  * Every register_rest_route() call is one case. The comment above a case
  * names the code the sniff is expected to report; the line numbers in
- * PermissionCallbackUnitTest.php refer to this file. Cases marked as not
- * reported must stay silent. The cases that need a namespace are in
- * PermissionCallbackUnitTest.2.inc.
+ * PermissionCallbackUnitTest.php refer to this file. Cases without an
+ * expected code in the comment must not be reported.
  *
  * @package DekodeSecurity
  */

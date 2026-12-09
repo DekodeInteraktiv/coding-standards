@@ -3,7 +3,6 @@ name: Test
 on:
     pull_request:
         branches: [main]
-    # There is no lock file, so a new release of a dependency can break the sniffs without a change here.
     schedule:
         - cron: '0 6 * * 1'
 

@@ -56,9 +56,6 @@ final class PermissionCallbackSniff extends AbstractFunctionParameterSniff {
 		'user_can_for_site',
 	];
 
-	/**
-	 * WordPress functions that are given as a permission callback, but do not check a capability.
-	 */
 	private const NON_CAPABILITY_FUNCTIONS = [
 		'get_current_user_id',
 		'is_admin',
@@ -123,7 +120,6 @@ final class PermissionCallbackSniff extends AbstractFunctionParameterSniff {
 	public function process_parameters( $stack_ptr, $group_name, $matched_content, $parameters ): void {
 		$args = PassedParameters::getParameterFromStack( $parameters, 3, 'args' );
 		if ( false === $args ) {
-			// Unpacked arguments could hold the route arguments.
 			foreach ( $parameters as $parameter ) {
 				if ( \str_starts_with( $parameter['clean'], '...' ) ) {
 					$this->add_undetermined_warning( $stack_ptr );
@@ -190,9 +186,6 @@ final class PermissionCallbackSniff extends AbstractFunctionParameterSniff {
 	/**
 	 * Check the value of a permission_callback.
 	 *
-	 * Findings are reported on the key, so a phpcs:ignore comment on the line above it
-	 * silences them wherever the value starts.
-	 *
 	 * @param array{key: string|false|null, ptr: int, start: int, end: int} $item     The permission_callback item.
 	 * @param int                                                           $call_ptr The register_rest_route() token.
 	 */
@@ -209,7 +202,6 @@ final class PermissionCallbackSniff extends AbstractFunctionParameterSniff {
 		$class_ptr = Conditions::getLastCondition( $this->phpcsFile, $call_ptr, Tokens::$ooScopeTokens );
 		$name      = 'closure';
 
-		// WordPress skips a callback that is empty(), which leaves the endpoint public.
 		if ( \preg_match( '/^(?:null|false|0|\'0?\'|"0?"|\[\s*\]|array\s*\(\s*\))$/i', $value ) ) {
 			$this->add_missing_error( $report );
 			return;
@@ -246,14 +238,12 @@ final class PermissionCallbackSniff extends AbstractFunctionParameterSniff {
 				|| \preg_match( '/^[\'"][\w\\\\]+::\w+[\'"]$/', $value )
 				|| \preg_match( '/(?:->|::)\s*\w+\s*\(\s*\.\.\.\s*\)$/', $value )
 			) {
-				// A method of another class or object is out of sight.
 				return;
 			} else {
 				$this->add_undetermined_warning( $report );
 				return;
 			}
 
-			// Declared in another file.
 			if ( false === $function ) {
 				return;
 			}
@@ -320,7 +310,6 @@ final class PermissionCallbackSniff extends AbstractFunctionParameterSniff {
 				continue;
 			}
 
-			// The function that is called is an argument, which is not followed.
 			if ( \in_array( $name, [ 'call_user_func', 'call_user_func_array' ], true ) ) {
 				$result = self::UNKNOWN;
 				continue;
@@ -335,7 +324,7 @@ final class PermissionCallbackSniff extends AbstractFunctionParameterSniff {
 					: false;
 				$known  = false;
 			} elseif ( T_NS_SEPARATOR === $this->tokens[ $prev ]['code'] && $before !== $name_prev ) {
-				// A qualified name. A function in this namespace may be declared in this file, another namespace is out of sight.
+				// A function in another namespace is out of sight.
 				$qualifier = \strtolower( GetTokensAsString::noEmpties( $this->phpcsFile, $name_prev + 1, $prev - 1 ) );
 				$namespace = '\\' . \strtolower( Namespaces::determineNamespace( $this->phpcsFile, $ptr ) );
 				$called    = \in_array( $qualifier, [ 'namespace', $namespace ], true ) ? $this->find_function( $name, false ) : false;
@@ -377,11 +366,9 @@ final class PermissionCallbackSniff extends AbstractFunctionParameterSniff {
 	 *
 	 * @return array<int, array{key: string|false|null, ptr: int, start: int, end: int}>|false The items, where key is null
 	 *                                                                                         without a key and false when
-	 *                                                                                         it can not be determined,
-	 *                                                                                         and ptr is the first token
-	 *                                                                                         of the item. False when the
-	 *                                                                                         expression is not an array
-	 *                                                                                         literal.
+	 *                                                                                         it can not be determined.
+	 *                                                                                         False when the expression is
+	 *                                                                                         not an array literal.
 	 */
 	private function get_array_items( int $start, int $end ): array|false {
 		$first = $this->phpcsFile->findNext( Tokens::$emptyTokens, $start, $end + 1, true );
