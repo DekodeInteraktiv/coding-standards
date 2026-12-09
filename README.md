@@ -68,9 +68,14 @@ Create a `phpcs.xml.dist` file in your project root with the following contents.
 
 The sniffs report errors, so add the rule in the round in which the project's findings are fixed.
 
-| Sniff                                    | Requires                                                      | Documentation                                                      |
-| ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `DekodeSecurity.REST.PermissionCallback` | A capability check on every `register_rest_route()` endpoint. | [docs/REST.PermissionCallback.md](docs/REST.PermissionCallback.md) |
+| Sniff                                        | Requires                                                                                             | Documentation                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `DekodeSecurity.ACF.OptionsPageCapability`   | A capability that contributors do not have on every ACF options page.                                | [docs/ACF.OptionsPageCapability.md](docs/ACF.OptionsPageCapability.md)     |
+| `DekodeSecurity.Capabilities.DangerousGrant` | A stated reason for granting `unfiltered_html` or `unfiltered_upload`, and for allowing SVG uploads. | [docs/Capabilities.DangerousGrant.md](docs/Capabilities.DangerousGrant.md) |
+| `DekodeSecurity.Comments.Suppression`        | A named rule on every `phpcs:ignore` and `phpcs:disable`, and a reason when it is a security rule.   | [docs/Comments.Suppression.md](docs/Comments.Suppression.md)               |
+| `DekodeSecurity.Hooks.HandlerCapability`     | A capability check in every `wp_ajax_*` and `admin_post_*` handler.                                  | [docs/Hooks.HandlerCapability.md](docs/Hooks.HandlerCapability.md)         |
+| `DekodeSecurity.Output.UrlAttributeEscaping` | `esc_url()` for values printed into `href`, `src` and other URL attributes.                          | [docs/Output.UrlAttributeEscaping.md](docs/Output.UrlAttributeEscaping.md) |
+| `DekodeSecurity.REST.PermissionCallback`     | A capability check on every `register_rest_route()` endpoint.                                        | [docs/REST.PermissionCallback.md](docs/REST.PermissionCallback.md)         |
 
 ## Development
 

@@ -1,0 +1,79 @@
+<?php
+/**
+ * Test case file for the DekodeSecurity.Capabilities.DangerousGrant sniff.
+ *
+ * The comment above a case names the code the sniff is expected to report;
+ * the line numbers in DangerousGrantUnitTest.php refer to this file. Cases
+ * without an expected code in the comment must not be reported.
+ *
+ * @package DekodeSecurity
+ */
+
+// UnfilteredCapability: granted to a role.
+$role->add_cap( 'unfiltered_html' );
+
+// UnfilteredCapability: mapped to another capability.
+\add_filter(
+	'map_meta_cap',
+	function ( $caps, $cap ) {
+		return 'unfiltered_html' === $cap ? [ 'edit_posts' ] : $caps;
+	},
+	10,
+	2
+);
+
+// UnfilteredCapability: unfiltered uploads given to a user.
+$allcaps["unfiltered_upload"] = true;
+
+\add_filter(
+	'upload_mimes',
+	function ( array $mimes ): array {
+		// SvgUpload: added in an upload_mimes filter.
+		$mimes['svg'] = 'image/svg+xml';
+
+		// SvgUpload: both extensions in one key.
+		$mimes['svg|svgz'] = 'image/svg+xml';
+
+		// SvgUpload: added as an array item.
+		return \array_merge( $mimes, [ 'svgz' => 'image/svg+xml' ] );
+	}
+);
+
+// SvgUpload: added in an arrow function.
+\add_filter( 'upload_mimes', fn ( array $mimes ): array => $mimes + [ 'svg' => 'image/svg+xml' ] );
+
+// Not reported: a map of mime types, which allows nothing by itself.
+const MIME_TYPES = [
+	'png' => 'image/png',
+	'svg' => 'image/svg+xml',
+];
+
+// Not reported: the capability is checked.
+if ( \current_user_can( 'unfiltered_html' ) ) {
+	return;
+}
+
+// Not reported: the capability is checked on a user.
+$user->has_cap( 'unfiltered_html' );
+
+// Not reported: the capability is taken away.
+$role->remove_cap( 'unfiltered_html' );
+
+// Not reported: the mime type is compared.
+if ( 'image/svg+xml' === $mime ) {
+	return;
+}
+
+// Not reported: the mime type is set for something else.
+$headers['Content-Type'] = 'image/svg+xml';
+
+\add_filter(
+	'upload_mimes',
+	function ( array $mimes ): array {
+		// Not reported: silenced with the full code.
+		// phpcs:ignore DekodeSecurity.Capabilities.DangerousGrant.SvgUpload -- Files are sanitised on upload in Uploads\sanitise_svg().
+		$mimes['svg'] = 'image/svg+xml';
+
+		return $mimes;
+	}
+);
