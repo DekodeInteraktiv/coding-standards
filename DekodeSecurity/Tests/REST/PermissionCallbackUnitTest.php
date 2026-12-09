@@ -53,6 +53,8 @@ final class PermissionCallbackUnitTest extends AbstractSniffUnitTest {
 					495 => 1, // '[ $this, "login_only" ]', the method only checks the login.
 					506 => 1, // '[ self::class, "login_only" ]', the method only checks the login.
 					517 => 1, // A first-class callable where two methods call each other.
+					637 => 1, // 'is_user_logged_in' as a first-class callable.
+					648 => 1, // 'get_current_user_id' as a first-class callable.
 				];
 
 			case 'PermissionCallbackUnitTest.2.inc':

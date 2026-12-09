@@ -627,3 +627,24 @@ function nonce_only(): bool {
 function capability_check(): bool {
 	return \current_user_can( 'manage_options' );
 }
+// NoCapabilityCheck: 'is_user_logged_in', as a first-class callable.
+\register_rest_route(
+	'test/v1',
+	'/login-callable',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => \is_user_logged_in( ... ),
+	]
+);
+
+// NoCapabilityCheck: 'get_current_user_id', as a first-class callable without the backslash.
+\register_rest_route(
+	'test/v1',
+	'/user-id-callable',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => get_current_user_id(...),
+	]
+);

@@ -151,7 +151,9 @@ final class PermissionCallbackSniff extends AbstractCallbackCapabilitySniff {
 			return;
 		}
 
-		if ( \preg_match( '/^[\'"]\\\\*(\w+)[\'"]$/', $value, $matches ) && \in_array( \strtolower( $matches[1] ), self::NON_CAPABILITY_FUNCTIONS, true ) ) {
+		if ( ( \preg_match( '/^[\'"]\\\\*(\w+)[\'"]$/', $value, $matches ) || \preg_match( '/^\\\\?(\w+)\s*\(\s*\.\.\.\s*\)$/', $value, $matches ) )
+			&& \in_array( \strtolower( $matches[1] ), self::NON_CAPABILITY_FUNCTIONS, true )
+		) {
 			$this->add_no_capability_error( $report, \strtolower( $matches[1] ) . '()' );
 			return;
 		}
