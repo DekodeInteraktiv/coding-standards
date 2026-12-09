@@ -89,3 +89,19 @@
 
 // Not reported: a method call.
 $acf->acf_add_options_page();
+
+// LowCapability: a capability that every user has.
+\acf_add_options_page(
+	[
+		'page_title' => 'Site settings',
+		'capability' => 'exist',
+	]
+);
+
+// LowCapability: a user level that contributors have.
+\acf_add_options_page(
+	[
+		'page_title' => 'Site settings',
+		'capability' => 'level_1',
+	]
+);

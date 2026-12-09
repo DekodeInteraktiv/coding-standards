@@ -24,12 +24,14 @@ final class OptionsPageCapabilityUnitTest extends AbstractSniffUnitTest {
 	 */
 	protected function getErrorList() {
 		return [
-			14 => 1, // No settings.
-			17 => 1, // Only a page title.
-			20 => 1, // Settings without a capability.
-			28 => 1, // A sub page without a capability.
-			39 => 1, // The default capability is written out.
-			47 => 1, // Every logged-in user.
+			14  => 1, // No settings.
+			17  => 1, // Only a page title.
+			20  => 1, // Settings without a capability.
+			28  => 1, // A sub page without a capability.
+			39  => 1, // The default capability is written out.
+			47  => 1, // Every logged-in user.
+			97  => 1, // A capability that every user has.
+			105 => 1, // A user level that contributors have.
 		];
 	}
 

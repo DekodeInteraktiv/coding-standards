@@ -5,7 +5,7 @@
 | Code            | Level   | Reported when                                                                                                         |
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
 | `Missing`       | error   | `acf_add_options_page()` or `acf_add_options_sub_page()` is called without a `capability`.                             |
-| `LowCapability` | error   | The `capability` is `edit_posts`, `delete_posts` or `read`, which contributors have.                                   |
+| `LowCapability` | error   | The `capability` is `edit_posts`, `delete_posts`, `read`, `exist`, `level_0` or `level_1`, which contributors have.    |
 | `Undetermined`  | warning | The settings are not a literal array (a variable, a function call, a spread), so they can not be read.                 |
 
 ```php

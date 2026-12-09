@@ -27,6 +27,9 @@ final class OptionsPageCapabilitySniff extends AbstractFunctionParameterSniff {
 	private const LOW_CAPABILITIES = [
 		'delete_posts',
 		'edit_posts',
+		'exist',
+		'level_0',
+		'level_1',
 		'read',
 	];
 
