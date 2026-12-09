@@ -1,11 +1,11 @@
 # Hooks.HandlerCapability
 
-`DekodeSecurity.Hooks.HandlerCapability` fails when a handler for `admin-ajax.php` or `admin-post.php` can be called without a capability check. It reads every `add_action()` call on a `wp_ajax_*` or `admin_post_*` hook.
+`DekodeSecurity.Hooks.HandlerCapability` fails when a handler for `admin-ajax.php` or `admin-post.php` can be called without a capability check. It reads every `add_action()` and `add_filter()` call on a `wp_ajax_*` or `admin_post_*` hook, and on `admin_post` and `admin_post_nopriv`, which run for a request to `admin-post.php` without an action.
 
 | Code                | Level   | Reported when                                                                                                                                         |
 | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NoCapabilityCheck` | error   | The callback is a closure, function or method in the same file, and no capability check is found in it. Every logged-in user can call the handler.     |
-| `Public`            | error   | The hook is `wp_ajax_nopriv_*` or `admin_post_nopriv_*`, which runs for visitors who are not logged in.                                                |
+| `Public`            | error   | The hook is `wp_ajax_nopriv_*`, `admin_post_nopriv_*` or `admin_post_nopriv`, which runs for visitors who are not logged in.                           |
 | `Undetermined`      | warning | The callback can not be read, for example a variable.                                                                                                  |
 
 A handler passes when it calls `current_user_can()`, `user_can()`, `author_can()`, `is_super_admin()` or `WP_User::has_cap()`, directly or through a function or method declared in the same file. A nonce stops forged requests, and does not say who may make the request.
@@ -54,4 +54,5 @@ A handler does more than decide on access, so a call to code in another file doe
 
 - A callback that is declared in another file, or that is a method of another class, is not reported.
 - `$object->add_action()` and handlers on `admin_init` or `init` are not read.
+- The WordPress hooks that start the same way and run inside a request, such as `admin_post_thumbnail_html` and `wp_ajax_crop_image_pre_save`, are not read.
 - The sniff looks for a call to a capability function in the handler, not at what the handler does with the answer.

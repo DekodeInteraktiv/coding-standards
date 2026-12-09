@@ -2,7 +2,7 @@
 /**
  * Test case file for the DekodeSecurity.Hooks.HandlerCapability sniff.
  *
- * Every add_action() call is one case. The comment above a case names the
+ * Every add_action() and add_filter() call is one case. The comment above a case names the
  * code the sniff is expected to report; the line numbers in
  * HandlerCapabilityUnitTest.php refer to this file. Cases without an
  * expected code in the comment must not be reported.
@@ -129,3 +129,25 @@ function checked_thing(): void {
 		\wp_die();
 	}
 }
+
+// NoCapabilityCheck: add_filter() registers a handler like add_action() does.
+\add_filter( 'wp_ajax_filter_thing', 'delete_thing' );
+
+// Public: the admin-post.php hook for visitors who send no action.
+\add_action( 'admin_post_nopriv', 'sign_up' );
+
+// Not reported: the same hook for logged-in users, which the case above reports.
+\add_action( 'admin_post', 'delete_thing' );
+
+// NoCapabilityCheck: an action that starts with nopriv.
+\add_action( 'wp_ajax_noprivate_thing', 'delete_thing' );
+
+// Not reported: a WordPress filter that starts like a handler hook.
+\add_filter( 'admin_post_thumbnail_html', 'delete_thing' );
+
+// Not reported: admin-ajax.php has no hook for a request without an action.
+\add_action( 'wp_ajax', 'delete_thing' );
+
+// Not reported: hooks that only start the same way.
+\add_action( 'wp_ajaxify', 'delete_thing' );
+\add_action( 'admin_postpone', 'delete_thing' );
