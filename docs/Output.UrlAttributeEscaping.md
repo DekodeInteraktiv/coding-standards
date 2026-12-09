@@ -17,10 +17,12 @@ $html = '<a href="' . \esc_url( $attributes['url'] ) . '">';
 
 Not reported:
 
-- A value after a literal, where the code sets the scheme: `href="#<?php echo \esc_attr( $anchor ); ?>"` and `\esc_attr( '#' . $anchor )`.
+- A value after a literal, where the code sets the scheme: `href="#<?php echo \esc_attr( $anchor ); ?>"`, `\esc_attr( '#' . $anchor )` and `\esc_attr( "#$anchor" )`.
 - `esc_url()` inside any of the functions but `esc_js()`, such as `\esc_attr( \esc_url( $url ) )`.
 - `esc_url_raw()` inside `esc_attr()`, `esc_html()` or `esc_textarea()`, which encode the quote.
+- A Vue or Alpine binding such as `:href` or `x-bind:href`, which holds JavaScript.
+- A JavaScript variable with the name of an attribute, inside a `<script>` element or after `var`, `let` or `const`: `var src = '<?php echo \esc_js( $src ); ?>';`.
 
 ## Limits
 
-The sniff reads an attribute that is directly followed by the escaping call, in HTML or in a concatenated string. It does not read `sprintf()` formats, values kept in a variable first, or `data-*` attributes.
+The sniff reads an attribute that is directly followed by the escaping call: in HTML before `<?php echo` or `<?=`, in a concatenated string, or in an `echo` with commas. It does not read `sprintf()` formats, values kept in a variable first, or `data-*` attributes.

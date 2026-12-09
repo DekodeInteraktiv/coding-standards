@@ -79,3 +79,43 @@ $html = '<p>' . esc_url_raw( $url ) . '</p>';
 ?>
 <!-- UnencodedQuote: esc_url_raw() printed in a template. -->
 <a href='<?php echo esc_url_raw( $url ); ?>'>Link</a>
+
+<!-- WrongFunction: a namespaced attribute. -->
+<use xlink:href="<?php echo esc_attr( $icon ); ?>" />
+
+<!-- WrongFunction: a literal that is compared is not the start of the value. -->
+<a href="<?php echo esc_attr( 'external' === $type ? $url : $path ); ?>">Link</a>
+
+<!-- WrongFunction: a string that starts with the variable. -->
+<a href="<?php echo esc_attr( "{$url}#top" ); ?>">Link</a>
+
+<!-- WrongFunction: the src of a script tag is an attribute. -->
+<script src="<?php echo esc_attr( $script ); ?>"></script>
+
+<!-- WrongFunction: an attribute after a script has ended. -->
+<a href="<?php echo esc_attr( $url ); ?>">Link</a>
+
+<!-- Not reported: a string that starts with a literal. -->
+<a href="<?php echo esc_attr( "#$anchor" ); ?>">Link</a>
+
+<!-- Not reported: Vue and Alpine bindings, which hold JavaScript. -->
+<a :href="<?php echo esc_attr( $expression ); ?>" x-bind:href="<?php echo esc_attr( $expression ); ?>">Link</a>
+
+<!-- Not reported: a JavaScript variable in a script. -->
+<script type="text/javascript" data-id="<?php echo esc_attr( $id ); ?>">
+	var src = '<?php echo esc_js( $value ); ?>';
+	action = "<?php echo esc_js( $value ); ?>";
+</script>
+<?php
+
+// WrongFunction: echo with commas.
+echo '<a href="', esc_attr( $url ), '">';
+
+// Not reported: a comma between the arguments of a function.
+$html = sprintf( '<a href="', esc_attr( $url ) );
+
+// Not reported: a JavaScript variable in a string.
+$script = 'var src = "' . esc_js( $value ) . '";';
+
+// Not reported: a script in a string.
+$script = '<script>action = "' . esc_js( $value ) . '";</script>';

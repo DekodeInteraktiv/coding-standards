@@ -82,7 +82,7 @@ final class UrlAttributeEscapingSniff implements Sniff {
 		$printed = $function . '()';
 
 		if ( ! $unencoded ) {
-			if ( T_CONSTANT_ENCAPSED_STRING === $tokens[ $argument ]['code'] ) {
+			if ( $this->starts_with_literal( $phpcs_file, $argument ) ) {
 				return;
 			}
 
@@ -101,7 +101,7 @@ final class UrlAttributeEscapingSniff implements Sniff {
 		$prev = $phpcs_file->findPrevious( \array_merge( Tokens::$emptyTokens, [ T_NS_SEPARATOR ] ), $stack_ptr - 1, null, true );
 		$html = null;
 
-		if ( T_STRING_CONCAT === $tokens[ $prev ]['code'] ) {
+		if ( T_STRING_CONCAT === $tokens[ $prev ]['code'] || $this->is_echo_comma( $phpcs_file, $prev ) ) {
 			$string = $phpcs_file->findPrevious( Tokens::$emptyTokens, $prev - 1, null, true );
 			if ( \in_array( $tokens[ $string ]['code'], [ T_CONSTANT_ENCAPSED_STRING, T_DOUBLE_QUOTED_STRING ], true ) ) {
 				$html = \substr( $tokens[ $string ]['content'], 0, -1 );
@@ -109,11 +109,15 @@ final class UrlAttributeEscapingSniff implements Sniff {
 		} elseif ( \in_array( $tokens[ $prev ]['code'], [ T_ECHO, T_PRINT, T_OPEN_TAG_WITH_ECHO ], true ) ) {
 			$open_tag = T_OPEN_TAG_WITH_ECHO === $tokens[ $prev ]['code'] ? $prev : $phpcs_file->findPrevious( Tokens::$emptyTokens, $prev - 1, null, true );
 			if ( $open_tag > 0 && \in_array( $tokens[ $open_tag ]['code'], [ T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO ], true ) && T_INLINE_HTML === $tokens[ $open_tag - 1 ]['code'] ) {
-				$html = $tokens[ $open_tag - 1 ]['content'];
+				$html = $this->get_html_before( $phpcs_file, $open_tag );
 			}
 		}
 
-		if ( null === $html || ! \preg_match( '/(?:^|[\s"\'<:])(href|src|action|formaction|poster)\s*=\s*\\\\?["\']$/i', $html, $matches ) ) {
+		// A colon before the name is a Vue or Alpine binding, which holds JavaScript, unless it is xlink:href.
+		if ( null === $html
+			|| ! \preg_match( '/(?:^|[\s"\'<]|xlink:)(href|src|action|formaction|poster)\s*=\s*\\\\?["\']$/i', $html, $matches )
+			|| $this->is_script( $html )
+		) {
 			return;
 		}
 
@@ -133,5 +137,87 @@ final class UrlAttributeEscapingSniff implements Sniff {
 			'WrongFunction',
 			[ \strtolower( $matches[1] ), $printed ]
 		);
+	}
+
+	/**
+	 * Check whether an argument starts with literal text, so the code sets the start of the URL.
+	 *
+	 * @param File $phpcs_file The file being scanned.
+	 * @param int  $argument   The first token of the argument.
+	 */
+	private function starts_with_literal( File $phpcs_file, int $argument ): bool {
+		$tokens  = $phpcs_file->getTokens();
+		$content = $tokens[ $argument ]['content'];
+		$literal = T_CONSTANT_ENCAPSED_STRING === $tokens[ $argument ]['code']
+			? \strlen( $content ) > 2
+			: T_DOUBLE_QUOTED_STRING === $tokens[ $argument ]['code'] && ! \preg_match( '/^"(?:\$|\{\$)/', $content );
+		if ( ! $literal ) {
+			return false;
+		}
+
+		// A literal that is compared, or the condition of a ternary, is not printed.
+		$next = $phpcs_file->findNext( Tokens::$emptyTokens, $argument + 1, null, true );
+
+		return \in_array( $tokens[ $next ]['code'], [ T_STRING_CONCAT, T_COMMA, T_CLOSE_PARENTHESIS ], true );
+	}
+
+	/**
+	 * Check whether a token is a comma between the values of an echo statement.
+	 *
+	 * @param File $phpcs_file The file being scanned.
+	 * @param int  $ptr        The position of the token.
+	 */
+	private function is_echo_comma( File $phpcs_file, int $ptr ): bool {
+		$tokens = $phpcs_file->getTokens();
+		if ( T_COMMA !== $tokens[ $ptr ]['code'] ) {
+			return false;
+		}
+
+		$statement = $phpcs_file->findPrevious( [ T_ECHO, T_OPEN_TAG_WITH_ECHO, T_OPEN_TAG, T_SEMICOLON, T_OPEN_CURLY_BRACKET, T_CLOSE_CURLY_BRACKET ], $ptr - 1 );
+
+		return false !== $statement
+			&& \in_array( $tokens[ $statement ]['code'], [ T_ECHO, T_OPEN_TAG_WITH_ECHO ], true )
+			&& ( $tokens[ $statement ]['nested_parenthesis'] ?? [] ) === ( $tokens[ $ptr ]['nested_parenthesis'] ?? [] );
+	}
+
+	/**
+	 * Get the HTML before a PHP open tag, back to the last script tag, which tells whether the value is printed into a script.
+	 *
+	 * @param File $phpcs_file The file being scanned.
+	 * @param int  $open_tag   The position of the open tag.
+	 */
+	private function get_html_before( File $phpcs_file, int $open_tag ): string {
+		$tokens = $phpcs_file->getTokens();
+		$script = $open_tag - 1;
+		while ( $script >= 0 && ( T_INLINE_HTML !== $tokens[ $script ]['code'] || ! \preg_match( '/<\/?script\b/i', $tokens[ $script ]['content'] ) ) ) {
+			--$script;
+		}
+
+		if ( $script < 0 ) {
+			return $tokens[ $open_tag - 1 ]['content'];
+		}
+
+		$html = '';
+		for ( $ptr = $script; $ptr < $open_tag; $ptr++ ) {
+			if ( T_INLINE_HTML === $tokens[ $ptr ]['code'] ) {
+				$html .= $tokens[ $ptr ]['content'];
+			}
+		}
+
+		return $html;
+	}
+
+	/**
+	 * Check whether text ends inside a script, where a name such as src is a JavaScript variable.
+	 *
+	 * @param string $html The HTML or the string before the printed value.
+	 */
+	private function is_script( string $html ): bool {
+		if ( \preg_match( '/\b(?:var|let|const)\s+[\w$]+\s*=\s*\\\\?["\']$/', $html ) ) {
+			return true;
+		}
+
+		// The last script tag is an open tag that has ended, so a tag such as <script src=""> is not taken for script.
+		return 1 === \preg_match( '/^.*<(\/?)script\b[^>]*(>?)/is', $html, $matches ) && '' === $matches[1] && '>' === $matches[2];
 	}
 }
