@@ -24,13 +24,16 @@ final class DangerousGrantUnitTest extends AbstractSniffUnitTest {
 	 */
 	protected function getErrorList() {
 		return [
-			13 => 1, // Granted to a role.
-			19 => 1, // Mapped to another capability.
-			26 => 1, // Unfiltered uploads given to a user.
-			32 => 1, // Added in an upload_mimes filter.
-			35 => 1, // Both extensions in one key.
-			38 => 1, // Added as an array item.
-			43 => 1, // Added in an arrow function.
+			13  => 1, // Granted to a role.
+			19  => 1, // Mapped to another capability.
+			26  => 1, // Unfiltered uploads given to a user.
+			32  => 1, // Added in an upload_mimes filter.
+			35  => 1, // Both extensions in one key.
+			38  => 1, // Added as an array item.
+			43  => 1, // Added in an arrow function.
+			82  => 1, // Added in an arrow function that follows another one.
+			88  => 1, // A constant that a function in this file uses.
+			102 => 1, // ALLOW_UNFILTERED_UPLOADS is defined.
 		];
 	}
 

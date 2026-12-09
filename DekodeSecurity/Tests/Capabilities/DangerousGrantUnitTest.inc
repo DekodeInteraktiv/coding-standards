@@ -77,3 +77,34 @@ $headers['Content-Type'] = 'image/svg+xml';
 		return $mimes;
 	}
 );
+
+// SvgUpload: added in an arrow function that follows another one.
+\add_filter( 'upload_mimes', fn ( array $mimes ): array => \array_filter( $mimes, fn ( $mime ) => 'text/plain' !== $mime ) + [ 'svg' => 'image/svg+xml' ] );
+
+class Uploads_Test_Class {
+
+	// SvgUpload: a constant that a function in this file uses.
+	private const MIMES = [
+		'svg' => 'image/svg+xml',
+	];
+
+	// Not reported: a constant that no function in this file uses.
+	public const ICONS = [
+		'svg' => 'image/svg+xml',
+	];
+
+	public function add_mimes( array $mimes ): array {
+		return \array_merge( $mimes, self::MIMES );
+	}
+}
+
+// UnfilteredUploads: every file type is allowed.
+\define( 'ALLOW_UNFILTERED_UPLOADS', true );
+
+// Not reported: the constant is switched off.
+define( 'ALLOW_UNFILTERED_UPLOADS', false );
+
+// Not reported: the constant is read.
+if ( \defined( 'ALLOW_UNFILTERED_UPLOADS' ) ) {
+	return;
+}

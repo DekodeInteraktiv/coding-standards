@@ -3,7 +3,8 @@
  * Sniff: DangerousGrant
  *
  * Reports code that hands out the unfiltered_html or unfiltered_upload
- * capability, or that allows SVG uploads.
+ * capability, that defines ALLOW_UNFILTERED_UPLOADS, or that allows SVG
+ * uploads.
  *
  * @package DekodeSecurity
  */
@@ -16,6 +17,7 @@ use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use PHP_CodeSniffer\Util\Tokens;
 use PHPCSUtils\Utils\Conditions;
+use PHPCSUtils\Utils\PassedParameters;
 use PHPCSUtils\Utils\TextStrings;
 
 /**
@@ -66,6 +68,18 @@ final class DangerousGrantSniff implements Sniff {
 			return;
 		}
 
+		if ( 'allow_unfiltered_uploads' === $content ) {
+			if ( $this->is_defined_true( $phpcs_file, $stack_ptr ) ) {
+				$phpcs_file->addError(
+					'ALLOW_UNFILTERED_UPLOADS is defined here, which lets everyone with the unfiltered_upload capability upload files of every type, PHP files included. Remove it, or state why it is needed with "// phpcs:ignore DekodeSecurity.Capabilities.DangerousGrant.UnfilteredUploads -- <reason>" on the line above.',
+					$stack_ptr,
+					'UnfilteredUploads'
+				);
+			}
+
+			return;
+		}
+
 		if ( 'image/svg+xml' === $content && $this->is_svg_mime_type( $phpcs_file, $stack_ptr ) ) {
 			$phpcs_file->addError(
 				'SVG uploads are allowed here. An SVG file can hold script that runs on the site: allow them only when the files are sanitised on upload, and state how with "// phpcs:ignore DekodeSecurity.Capabilities.DangerousGrant.SvgUpload -- <reason>" on the line above.',
@@ -94,7 +108,34 @@ final class DangerousGrantSniff implements Sniff {
 	}
 
 	/**
-	 * Check whether the SVG mime type is set for the svg file extension in a function, the way an upload_mimes filter does it.
+	 * Check whether a string is the name in a define() call that sets a value other than false.
+	 *
+	 * @param File $phpcs_file The file being scanned.
+	 * @param int  $stack_ptr  The position of the string.
+	 */
+	private function is_defined_true( File $phpcs_file, int $stack_ptr ): bool {
+		$tokens = $phpcs_file->getTokens();
+		if ( 'ALLOW_UNFILTERED_UPLOADS' !== TextStrings::stripQuotes( $tokens[ $stack_ptr ]['content'] ) || empty( $tokens[ $stack_ptr ]['nested_parenthesis'] ) ) {
+			return false;
+		}
+
+		$opener   = \array_key_last( $tokens[ $stack_ptr ]['nested_parenthesis'] );
+		$function = $phpcs_file->findPrevious( Tokens::$emptyTokens, $opener - 1, null, true );
+		if ( T_STRING !== $tokens[ $function ]['code'] || 'define' !== \strtolower( $tokens[ $function ]['content'] ) ) {
+			return false;
+		}
+
+		$name  = PassedParameters::getParameter( $phpcs_file, $function, 1, 'constant_name' );
+		$value = PassedParameters::getParameter( $phpcs_file, $function, 2, 'value' );
+
+		return false !== $name
+			&& false !== $value
+			&& $tokens[ $stack_ptr ]['content'] === $name['clean']
+			&& ! \preg_match( '/^(?:\\\\?false|\\\\?null|0|\'0?\'|"0?")$/i', $value['clean'] );
+	}
+
+	/**
+	 * Check whether the SVG mime type is set for the svg file extension in a function, the way an upload_mimes filter does it, or in a constant such a function uses.
 	 *
 	 * @param File $phpcs_file The file being scanned.
 	 * @param int  $stack_ptr  The position of the mime type string.
@@ -120,9 +161,56 @@ final class DangerousGrantSniff implements Sniff {
 			return false;
 		}
 
-		$arrow = $phpcs_file->findPrevious( T_FN, $stack_ptr - 1 );
+		return $this->is_in_function( $phpcs_file, $stack_ptr ) || $this->is_in_used_constant( $phpcs_file, $stack_ptr );
+	}
 
-		return Conditions::hasCondition( $phpcs_file, $stack_ptr, [ T_FUNCTION, T_CLOSURE ] )
-			|| ( false !== $arrow && isset( $tokens[ $arrow ]['scope_closer'] ) && $tokens[ $arrow ]['scope_closer'] >= $stack_ptr );
+	/**
+	 * Check whether a token is inside a function, a closure or an arrow function.
+	 *
+	 * @param File $phpcs_file The file being scanned.
+	 * @param int  $ptr        The position of the token.
+	 */
+	private function is_in_function( File $phpcs_file, int $ptr ): bool {
+		if ( Conditions::hasCondition( $phpcs_file, $ptr, [ T_FUNCTION, T_CLOSURE ] ) ) {
+			return true;
+		}
+
+		// An arrow function is not a condition of the tokens in it, and the nearest one before the token can be one that has ended.
+		$tokens = $phpcs_file->getTokens();
+		for ( $arrow = $phpcs_file->findPrevious( T_FN, $ptr - 1 ); false !== $arrow; $arrow = $phpcs_file->findPrevious( T_FN, $arrow - 1 ) ) {
+			if ( isset( $tokens[ $arrow ]['scope_closer'] ) && $tokens[ $arrow ]['scope_closer'] >= $ptr ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check whether a token is in the value of a constant that a function in this file uses.
+	 *
+	 * @param File $phpcs_file The file being scanned.
+	 * @param int  $ptr        The position of the token.
+	 */
+	private function is_in_used_constant( File $phpcs_file, int $ptr ): bool {
+		$tokens = $phpcs_file->getTokens();
+		$const  = $phpcs_file->findPrevious( [ T_CONST, T_SEMICOLON, T_OPEN_CURLY_BRACKET, T_CLOSE_CURLY_BRACKET ], $ptr - 1 );
+		if ( false === $const || T_CONST !== $tokens[ $const ]['code'] ) {
+			return false;
+		}
+
+		$equal = $phpcs_file->findNext( T_EQUAL, $const + 1, $ptr );
+		$name  = false === $equal ? false : $phpcs_file->findPrevious( Tokens::$emptyTokens, $equal - 1, $const, true );
+		if ( false === $name || T_STRING !== $tokens[ $name ]['code'] ) {
+			return false;
+		}
+
+		for ( $use = $phpcs_file->findNext( T_STRING, 0, null, false, $tokens[ $name ]['content'] ); false !== $use; $use = $phpcs_file->findNext( T_STRING, $use + 1, null, false, $tokens[ $name ]['content'] ) ) {
+			if ( $use !== $name && $this->is_in_function( $phpcs_file, $use ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
