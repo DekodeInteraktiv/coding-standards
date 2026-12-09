@@ -4,7 +4,7 @@
 
 | Code       | Level | Reported when                                                                                                                                                                   |
 | ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Blanket`  | error | `phpcs:ignore` or `phpcs:disable` names no rule, or the comment is `@codingStandardsIgnoreStart` or `@codingStandardsIgnoreLine`. Such a comment hides every finding, security findings included. |
+| `Blanket`  | error | `phpcs:ignore` or `phpcs:disable` names no rule, or a comment or docblock holds `@codingStandardsIgnoreStart` or `@codingStandardsIgnoreLine`. Such a comment hides every finding, security findings included. |
 | `NoReason` | error | The comment names a security rule and gives no reason after ` -- `.                                                                                                              |
 
 The security rules are everything in `DekodeSecurity` and `WordPress.Security`, plus `WordPress.DB.PreparedSQL` and `WordPress.DB.PreparedSQLPlaceholders`. A comment that names a whole standard or category holding one of them, such as `WordPress`, counts as well. Other rules can be silenced without a reason.
@@ -21,5 +21,5 @@ A comment on its own line, and a comment that names no rule, hides findings on i
 ## Limits
 
 - `phpcs:ignoreFile` and `@codingStandardsIgnoreFile` skip the whole file, so they can not be reported.
-- A `phpcs:disable` without a rule on the first line of a file hides the report as well.
+- A `phpcs:disable` on the first line of a file hides the report as well, when it names no rule or names `DekodeSecurity`. Every line of the file is then silenced for this sniff, so it has no line left to report on.
 - The sniff does not judge the reason.

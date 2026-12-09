@@ -33,7 +33,7 @@ final class SuppressionSniff implements Sniff {
 	 * @return array<int|string>
 	 */
 	public function register(): array {
-		return [ T_PHPCS_IGNORE, T_PHPCS_DISABLE, T_COMMENT, T_DOC_COMMENT_TAG ];
+		return [ T_PHPCS_IGNORE, T_PHPCS_DISABLE, T_COMMENT, T_DOC_COMMENT_TAG, T_DOC_COMMENT_STRING ];
 	}
 
 	/**
@@ -46,7 +46,7 @@ final class SuppressionSniff implements Sniff {
 		$tokens  = $phpcs_file->getTokens();
 		$content = $tokens[ $stack_ptr ]['content'];
 
-		if ( \in_array( $tokens[ $stack_ptr ]['code'], [ T_COMMENT, T_DOC_COMMENT_TAG ], true ) ) {
+		if ( \in_array( $tokens[ $stack_ptr ]['code'], [ T_COMMENT, T_DOC_COMMENT_TAG, T_DOC_COMMENT_STRING ], true ) ) {
 			if ( \preg_match( '/@codingStandardsIgnore(?:Start|Line)\b/', $content, $matches ) ) {
 				$this->add_blanket_error( $phpcs_file, $stack_ptr, $matches[0] );
 			}

@@ -24,7 +24,7 @@ final class SuppressionUnitTest extends AbstractSniffUnitTest {
 	 */
 	protected function getErrorList() {
 		return [
-			1  => 8, // The suppressions that hide findings on their own line.
+			1  => 10, // The suppressions that hide findings on their own line.
 			13 => 1, // A security rule at the end of a line, without a reason.
 		];
 	}

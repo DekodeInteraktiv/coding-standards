@@ -56,6 +56,20 @@ echo $h;
 // Blanket, on line 1: the old annotation for one line.
 echo $i; // @codingStandardsIgnoreLine
 
+/**
+ * Blanket, on line 1: the old annotation in the text of a docblock. @codingStandardsIgnoreStart
+ */
+echo $k;
+// @codingStandardsIgnoreEnd
+
+/**
+ * Blanket, on line 1: the old annotation as a docblock tag.
+ *
+ * @codingStandardsIgnoreStart
+ */
+echo $l;
+// @codingStandardsIgnoreEnd
+
 // Blanket, on line 1: no rule for the rest of the file.
 // phpcs:disable
 echo $j;
