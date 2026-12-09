@@ -78,7 +78,7 @@ final class UrlAttributeEscapingSniff implements Sniff {
 			}
 		} elseif ( \in_array( $tokens[ $prev ]['code'], [ T_ECHO, T_PRINT, T_OPEN_TAG_WITH_ECHO ], true ) ) {
 			$open_tag = T_OPEN_TAG_WITH_ECHO === $tokens[ $prev ]['code'] ? $prev : $phpcs_file->findPrevious( Tokens::$emptyTokens, $prev - 1, null, true );
-			if ( \in_array( $tokens[ $open_tag ]['code'], [ T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO ], true ) && T_INLINE_HTML === $tokens[ $open_tag - 1 ]['code'] ) {
+			if ( $open_tag > 0 && \in_array( $tokens[ $open_tag ]['code'], [ T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO ], true ) && T_INLINE_HTML === $tokens[ $open_tag - 1 ]['code'] ) {
 				$html = $tokens[ $open_tag - 1 ]['content'];
 			}
 		}
