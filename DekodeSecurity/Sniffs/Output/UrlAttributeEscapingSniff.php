@@ -3,7 +3,8 @@
  * Sniff: UrlAttributeEscaping
  *
  * Requires esc_url() for a value printed into an HTML attribute that holds a
- * URL. Other escaping functions let a javascript: link through.
+ * URL. Other escaping functions let a javascript: link through, and
+ * esc_url_raw() lets the value out of the attribute.
  *
  * @package DekodeSecurity
  */
@@ -33,6 +34,17 @@ final class UrlAttributeEscapingSniff implements Sniff {
 		'wp_strip_all_tags',
 	];
 
+	private const RAW_FUNCTIONS = [
+		'esc_url_raw',
+		'sanitize_url',
+	];
+
+	private const QUOTE_ENCODING_FUNCTIONS = [
+		'esc_attr',
+		'esc_html',
+		'esc_textarea',
+	];
+
 	/**
 	 * Registers the tokens that this sniff wants to listen for.
 	 *
@@ -49,9 +61,10 @@ final class UrlAttributeEscapingSniff implements Sniff {
 	 * @param int  $stack_ptr  The position of the current token.
 	 */
 	public function process( File $phpcs_file, $stack_ptr ): void {
-		$tokens   = $phpcs_file->getTokens();
-		$function = \strtolower( $tokens[ $stack_ptr ]['content'] );
-		if ( ! \in_array( $function, self::WRONG_FUNCTIONS, true ) ) {
+		$tokens    = $phpcs_file->getTokens();
+		$function  = \strtolower( $tokens[ $stack_ptr ]['content'] );
+		$unencoded = \in_array( $function, self::RAW_FUNCTIONS, true );
+		if ( ! $unencoded && ! \in_array( $function, self::WRONG_FUNCTIONS, true ) ) {
 			return;
 		}
 
@@ -61,11 +74,28 @@ final class UrlAttributeEscapingSniff implements Sniff {
 		}
 
 		$argument = $phpcs_file->findNext( \array_merge( Tokens::$emptyTokens, [ T_NS_SEPARATOR ] ), $opener + 1, null, true );
-		if ( false === $argument
-			|| T_CONSTANT_ENCAPSED_STRING === $tokens[ $argument ]['code']
-			|| \in_array( \strtolower( $tokens[ $argument ]['content'] ), [ 'esc_url', 'esc_url_raw' ], true )
-		) {
+		if ( false === $argument ) {
 			return;
+		}
+
+		$inner   = \strtolower( $tokens[ $argument ]['content'] );
+		$printed = $function . '()';
+
+		if ( ! $unencoded ) {
+			if ( T_CONSTANT_ENCAPSED_STRING === $tokens[ $argument ]['code'] ) {
+				return;
+			}
+
+			$inner_is_raw = \in_array( $inner, self::RAW_FUNCTIONS, true );
+			if ( $inner_is_raw || 'esc_url' === $inner ) {
+				// esc_js() turns the quote that esc_url() encoded back into a quote. The quote that esc_url_raw() leaves is encoded by few functions.
+				$unencoded = $inner_is_raw ? ! \in_array( $function, self::QUOTE_ENCODING_FUNCTIONS, true ) : 'esc_js' === $function;
+				if ( ! $unencoded ) {
+					return;
+				}
+
+				$printed = $function . '( ' . $inner . '() )';
+			}
 		}
 
 		$prev = $phpcs_file->findPrevious( \array_merge( Tokens::$emptyTokens, [ T_NS_SEPARATOR ] ), $stack_ptr - 1, null, true );
@@ -87,11 +117,21 @@ final class UrlAttributeEscapingSniff implements Sniff {
 			return;
 		}
 
+		if ( $unencoded ) {
+			$phpcs_file->addError(
+				'The %1$s attribute is printed with %2$s, which does not encode a single quote, so the value can end a single-quoted attribute and add its own. Use esc_url() to print a URL.',
+				$stack_ptr,
+				'UnencodedQuote',
+				[ \strtolower( $matches[1] ), $printed ]
+			);
+			return;
+		}
+
 		$phpcs_file->addError(
-			'The %1$s attribute holds a URL, and %2$s() does not check one: a javascript: link passes it. Use esc_url().',
+			'The %1$s attribute holds a URL, and %2$s does not check one: a javascript: link passes it. Use esc_url().',
 			$stack_ptr,
 			'WrongFunction',
-			[ \strtolower( $matches[1] ), $function ]
+			[ \strtolower( $matches[1] ), $printed ]
 		);
 	}
 }

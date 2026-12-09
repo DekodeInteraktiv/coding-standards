@@ -34,6 +34,11 @@ final class UrlAttributeEscapingUnitTest extends AbstractSniffUnitTest {
 					41 => 1, // esc_attr() in a concatenated string.
 					44 => 1, // A double-quoted string.
 					47 => 1, // Single quotes around the attribute.
+					59 => 1, // esc_url_raw() in a concatenated string.
+					62 => 1, // The sanitize_url() name for esc_url_raw().
+					65 => 1, // esc_js() around esc_url().
+					68 => 1, // wp_kses_post() around esc_url_raw().
+					81 => 1, // esc_url_raw() printed in a template.
 				];
 
 			default:

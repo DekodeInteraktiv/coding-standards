@@ -54,3 +54,28 @@ $html = '<a class="' . esc_attr( $class ) . '">';
 
 // Not reported: a method with the same name.
 $html = '<a href="' . $escaper->esc_attr( $url ) . '">';
+
+// UnencodedQuote: esc_url_raw() in a concatenated string.
+$html = "<a href='" . esc_url_raw( $url ) . "'>";
+
+// UnencodedQuote: sanitize_url(), which is esc_url_raw() under another name.
+$html = '<img src="' . \sanitize_url( $image ) . '">';
+
+// UnencodedQuote: esc_js() turns the quote that esc_url() encoded back into a quote.
+$html = "<a href='" . esc_js( esc_url( $url ) ) . "'>";
+
+// UnencodedQuote: wp_kses_post() does not encode the quote that esc_url_raw() leaves.
+$html = "<a href='" . wp_kses_post( esc_url_raw( $url ) ) . "'>";
+
+// Not reported: esc_attr() encodes the quote that esc_url_raw() leaves.
+$html = "<a href='" . esc_attr( esc_url_raw( $url ) ) . "'>";
+
+// Not reported: wp_kses_post() keeps the quote that esc_url() encoded.
+$html = "<a href='" . wp_kses_post( esc_url( $url ) ) . "'>";
+
+// Not reported: esc_url_raw() outside an attribute.
+\wp_safe_redirect( esc_url_raw( $url ) );
+$html = '<p>' . esc_url_raw( $url ) . '</p>';
+?>
+<!-- UnencodedQuote: esc_url_raw() printed in a template. -->
+<a href='<?php echo esc_url_raw( $url ); ?>'>Link</a>
