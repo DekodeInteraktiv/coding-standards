@@ -85,3 +85,69 @@ function login_only(): bool {
 function capability_check(): bool {
 	return \current_user_can( 'manage_options' );
 }
+
+// Not reported: a string names the global function, which is not the one in this namespace.
+\register_rest_route(
+	'test/v1',
+	'/string-global',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => 'login_only',
+	]
+);
+
+// Not reported: a function with the same name in another namespace, as a string.
+\register_rest_route(
+	'test/v1',
+	'/string-other-namespace',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => 'Acme\Other\login_only',
+	]
+);
+
+// Not reported: a function with the same name in another namespace, as a first-class callable.
+\register_rest_route(
+	'test/v1',
+	'/callable-other-namespace',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => \Acme\Other\login_only(...),
+	]
+);
+
+// NoCapabilityCheck: the global function, not the function in this namespace that checks a capability.
+\register_rest_route(
+	'test/v1',
+	'/global-call',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => fn () => \capability_check(),
+	]
+);
+
+// NoCapabilityCheck: a function in this file, as a fully qualified string.
+\register_rest_route(
+	'test/v1',
+	'/string-qualified',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => '\Acme\Plugin\login_only',
+	]
+);
+
+// NoCapabilityCheck: a function in this file, as an unqualified first-class callable.
+\register_rest_route(
+	'test/v1',
+	'/callable-unqualified',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => login_only(...),
+	]
+);

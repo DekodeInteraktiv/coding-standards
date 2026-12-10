@@ -120,10 +120,15 @@ abstract class AbstractCallbackCapabilitySniff extends AbstractFunctionParameter
 			|| \preg_match( '/^(?:\$this\s*->|self\s*::|static\s*::)\s*(\w+)\s*\(\s*\.\.\.\s*\)$/i', $value, $matches )
 		) {
 			$function = $this->find_function( $matches[1], $class_ptr );
-		} elseif ( \preg_match( '/^(?:__NAMESPACE__\s*\.\s*)?[\'"](?:\w*\\\\+)*(\w+)[\'"]$/', $value, $matches )
-			|| \preg_match( '/^(?:namespace)?(?:\w*\\\\)*(\w+)\s*\(\s*\.\.\.\s*\)$/i', $value, $matches )
-		) {
-			$function = $this->find_function( $matches[1], false );
+		} elseif ( \preg_match( '/^(__NAMESPACE__\s*\.\s*)?[\'"]\\\\*((?:\w+\\\\+)*(\w+))[\'"]$/', $value, $string ) ) {
+			// A string names a function by its fully qualified name.
+			$namespace = '' === $string[1] ? '' : Namespaces::determineNamespace( $this->phpcsFile, $call_ptr );
+			$name      = \preg_replace( '/\\\\+/', '\\', $string[2] );
+			$function  = $this->resolve_function( '\\' . ( '' === $namespace ? '' : $namespace . '\\' ) . $name, $call_ptr );
+			$matches   = [ 1 => $string[3] ];
+		} elseif ( \preg_match( '/^((?:namespace\\\\|\\\\)?(?:\w+\\\\)*(\w+))\s*\(\s*\.\.\.\s*\)$/i', $value, $callable ) ) {
+			$function = $this->resolve_function( $callable[1], $call_ptr );
+			$matches  = [ 1 => $callable[2] ];
 		} else {
 			$other_class = \preg_match( '/^(?:array\s*\(|\[).+,\s*[\'"]\w+[\'"]\s*,?\s*[\])]$/is', $value )
 				|| \preg_match( '/^[\'"][\w\\\\]+::\w+[\'"]$/', $value )
@@ -207,16 +212,12 @@ abstract class AbstractCallbackCapabilitySniff extends AbstractFunctionParameter
 					? $this->find_function( $name, $class_ptr )
 					: false;
 				$known  = false;
-			} elseif ( T_NS_SEPARATOR === $this->tokens[ $prev ]['code'] && $before !== $name_prev ) {
-				// A function in another namespace is out of sight.
-				$qualifier = \strtolower( GetTokensAsString::noEmpties( $this->phpcsFile, $name_prev + 1, $prev - 1 ) );
-				$namespace = '\\' . \strtolower( Namespaces::determineNamespace( $this->phpcsFile, $ptr ) );
-				$called    = \in_array( $qualifier, [ 'namespace', $namespace ], true ) ? $this->find_function( $name, false ) : false;
-				$known     = false;
 			} else {
-				// Not found in this file: a WordPress or PHP function, unless it was imported.
-				$called = $this->find_function( $name, false );
-				$known  = ! $this->is_imported_function( $name );
+				// A global function that is not declared in this file is a WordPress or PHP function, unless it
+				// was imported. A function in another namespace is out of sight.
+				$written = \strtolower( GetTokensAsString::noEmpties( $this->phpcsFile, $name_prev + 1, $ptr ) );
+				$called  = $this->resolve_function( $written, $ptr );
+				$known   = ( '\\' . $name ) === $written || ( $written === $name && false === $this->get_imported_function( $name ) );
 			}
 
 			if ( false === $called || ! isset( $this->tokens[ $called ]['scope_opener'] ) ) {
@@ -263,19 +264,77 @@ abstract class AbstractCallbackCapabilitySniff extends AbstractFunctionParameter
 	}
 
 	/**
-	 * Check whether a function is imported with a use statement.
+	 * Find the function declared in this file that a function name refers to, the way PHP resolves it.
+	 *
+	 * @param string $name The name as it is written: fully qualified, qualified, relative to the namespace or unqualified.
+	 * @param int    $ptr  A token in the namespace the name is written in.
+	 *
+	 * @return int|false The function token, false when the function is not declared in this file.
+	 */
+	private function resolve_function( string $name, int $ptr ): int|false {
+		if ( \str_starts_with( $name, '\\' ) ) {
+			return $this->find_declared_function( \substr( $name, 1 ) );
+		}
+
+		$namespace = Namespaces::determineNamespace( $this->phpcsFile, $ptr );
+		$prefix    = '' === $namespace ? '' : $namespace . '\\';
+
+		if ( 0 === \stripos( $name, 'namespace\\' ) ) {
+			return $this->find_declared_function( $prefix . \substr( $name, 10 ) );
+		}
+
+		if ( \str_contains( $name, '\\' ) ) {
+			return $this->find_declared_function( $prefix . $name );
+		}
+
+		$imported = $this->get_imported_function( \strtolower( $name ) );
+		if ( false !== $imported ) {
+			return $this->find_declared_function( $imported );
+		}
+
+		// An unqualified name falls back to the global function.
+		return $this->find_declared_function( $prefix . $name ) ?: $this->find_declared_function( $name );
+	}
+
+	/**
+	 * Find a function, not a method, declared in this file by its fully qualified name.
+	 *
+	 * @param string $name The fully qualified name, without the leading backslash.
+	 *
+	 * @return int|false The function token, false when it is not declared in this file.
+	 */
+	private function find_declared_function( string $name ): int|false {
+		for ( $ptr = $this->phpcsFile->findNext( T_FUNCTION, 0 ); false !== $ptr; $ptr = $this->phpcsFile->findNext( T_FUNCTION, $ptr + 1 ) ) {
+			if ( false !== Conditions::getLastCondition( $this->phpcsFile, $ptr, Tokens::$ooScopeTokens ) ) {
+				continue;
+			}
+
+			$namespace = Namespaces::determineNamespace( $this->phpcsFile, $ptr );
+			$declared  = ( '' === $namespace ? '' : $namespace . '\\' ) . $this->phpcsFile->getDeclarationName( $ptr );
+			if ( 0 === \strcasecmp( $declared, $name ) ) {
+				return $ptr;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Find the fully qualified name of a function imported with a use statement.
 	 *
 	 * @param string $name The function name in lowercase.
+	 *
+	 * @return string|false The fully qualified name, false when the function is not imported.
 	 */
-	private function is_imported_function( string $name ): bool {
+	private function get_imported_function( string $name ): string|false {
 		for ( $ptr = $this->phpcsFile->findNext( T_USE, 0 ); false !== $ptr; $ptr = $this->phpcsFile->findNext( T_USE, $ptr + 1 ) ) {
 			if ( ! UseStatements::isImportUse( $this->phpcsFile, $ptr ) ) {
 				continue;
 			}
 
-			$imports = UseStatements::splitImportUseStatement( $this->phpcsFile, $ptr );
-			if ( isset( \array_change_key_case( $imports['function'] )[ $name ] ) ) {
-				return true;
+			$imports = \array_change_key_case( UseStatements::splitImportUseStatement( $this->phpcsFile, $ptr )['function'] );
+			if ( isset( $imports[ $name ] ) ) {
+				return $imports[ $name ];
 			}
 		}
 

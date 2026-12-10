@@ -60,9 +60,12 @@ final class PermissionCallbackUnitTest extends SniffUnitTestCase {
 
 			case 'PermissionCallbackUnitTest.2.inc':
 				return [
-					22 => 'NoCapabilityCheck', // A function in this file, called with its fully qualified name.
-					33 => 'NoCapabilityCheck', // A function in this file, called relative to the namespace.
-					44 => 'NoCapabilityCheck', // A function in this file, as a string with the namespace.
+					22  => 'NoCapabilityCheck', // A function in this file, called with its fully qualified name.
+					33  => 'NoCapabilityCheck', // A function in this file, called relative to the namespace.
+					44  => 'NoCapabilityCheck', // A function in this file, as a string with the namespace.
+					129 => 'NoCapabilityCheck', // The global function, not the checked function in this namespace.
+					140 => 'NoCapabilityCheck', // A function in this file, as a fully qualified string.
+					151 => 'NoCapabilityCheck', // A function in this file, as an unqualified first-class callable.
 				];
 
 			default:
