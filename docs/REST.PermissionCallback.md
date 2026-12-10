@@ -7,7 +7,7 @@
 | `Missing`           | error   | An endpoint has no `permission_callback`, or one that is empty: `null`, `false`, `''`, `0` or `[]`. WordPress skips an empty callback, so the endpoint is public.                                                |
 | `Public`            | error   | The callback is `__return_true`, or a function that only returns `true`.                                                                                                                                         |
 | `NoCapabilityCheck` | error   | The callback is `is_user_logged_in`, `is_admin` or a similar WordPress function, or a closure, function or method in the same file that never checks a capability. Being logged in or sending a valid nonce does not authorise a request. |
-| `Undetermined`      | warning | The route arguments or the callback can not be read: a variable, a function call, a spread, a ternary.                                                                                                           |
+| `Undetermined`      | warning | The route arguments or the callback can not be read: a variable, a function call, a spread after the `permission_callback`, a ternary.                                                                                                           |
 
 A callback passes when it calls `current_user_can()`, `user_can()`, `author_can()`, `is_super_admin()` or `WP_User::has_cap()`, directly or through a function or method declared in the same file.
 

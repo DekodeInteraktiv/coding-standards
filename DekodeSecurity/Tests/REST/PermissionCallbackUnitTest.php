@@ -55,6 +55,7 @@ final class PermissionCallbackUnitTest extends SniffUnitTestCase {
 					517 => 'NoCapabilityCheck', // A first-class callable where two methods call each other.
 					637 => 'NoCapabilityCheck', // 'is_user_logged_in' as a first-class callable.
 					648 => 'NoCapabilityCheck', // 'get_current_user_id' as a first-class callable.
+					672 => 'Public', // The second permission_callback replaces the first.
 				];
 
 			case 'PermissionCallbackUnitTest.2.inc':
@@ -86,6 +87,7 @@ final class PermissionCallbackUnitTest extends SniffUnitTestCase {
 					271 => 'Undetermined', // The permission_callback is a variable.
 					282 => 'Undetermined', // The permission_callback is a ternary.
 					293 => 'Undetermined', // The closure is wrapped in parentheses.
+					653 => 'Undetermined', // A spread after the permission_callback can replace it.
 				];
 
 			default:

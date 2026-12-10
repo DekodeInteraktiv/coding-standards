@@ -34,6 +34,7 @@ final class OptionsPageCapabilityUnitTest extends SniffUnitTestCase {
 			47  => 'LowCapability', // Every logged-in user.
 			97  => 'LowCapability', // A capability that every user has.
 			105 => 'LowCapability', // A user level that contributors have.
+			124 => 'LowCapability', // The second capability replaces the first.
 		];
 	}
 
@@ -46,8 +47,9 @@ final class OptionsPageCapabilityUnitTest extends SniffUnitTestCase {
 	 */
 	protected function getWarningCodes( string $test_file ): array {
 		return [
-			52 => 'Undetermined', // The settings are a variable.
-			55 => 'Undetermined', // A spread inside the settings.
+			52  => 'Undetermined', // The settings are a variable.
+			55  => 'Undetermined', // A spread inside the settings.
+			111 => 'Undetermined', // A spread after the capability can replace it.
 		];
 	}
 }

@@ -107,21 +107,20 @@ final class PermissionCallbackSniff extends AbstractCallbackCapabilitySniff {
 	 * @param int                                                                       $call_ptr   The register_rest_route() token.
 	 */
 	private function check_endpoint( array $items, int $report_ptr, int $call_ptr ): void {
-		$keys = \array_column( $items, 'key' );
-		$item = \array_search( 'permission_callback', $keys, true );
+		$item = ArrayHelper::find_key( $items, 'permission_callback' );
 
-		if ( false !== $item ) {
-			$this->check_callback( $items[ $item ], $call_ptr );
-			return;
-		}
-
-		// A computed key or a spread could be the permission callback.
-		if ( \in_array( false, $keys, true ) ) {
+		// A computed key or a spread could set the permission callback.
+		if ( null === $item ) {
 			$this->add_undetermined_warning( $report_ptr );
 			return;
 		}
 
-		$this->add_missing_error( $report_ptr );
+		if ( false === $item ) {
+			$this->add_missing_error( $report_ptr );
+			return;
+		}
+
+		$this->check_callback( $items[ $item ], $call_ptr );
 	}
 
 	/**

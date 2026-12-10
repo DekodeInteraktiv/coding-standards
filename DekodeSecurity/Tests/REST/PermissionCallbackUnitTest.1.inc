@@ -648,3 +648,39 @@ function capability_check(): bool {
 		'permission_callback' => get_current_user_id(...),
 	]
 );
+
+// Undetermined: a spread after the permission_callback can replace it.
+\register_rest_route(
+	'test/v1',
+	'/spread-after',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => fn () => \current_user_can( 'edit_posts' ),
+		...$overrides,
+	]
+);
+
+// Public: the second permission_callback replaces the first.
+\register_rest_route(
+	'test/v1',
+	'/duplicate-key',
+	[
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => fn () => \current_user_can( 'edit_posts' ),
+		'permission_callback' => '__return_true',
+	]
+);
+
+// Not reported: the permission_callback replaces what a spread before it sets.
+\register_rest_route(
+	'test/v1',
+	'/spread-before',
+	[
+		...$defaults,
+		'methods'             => \WP_REST_Server::READABLE,
+		'callback'            => 'get_thing',
+		'permission_callback' => fn () => \current_user_can( 'edit_posts' ),
+	]
+);

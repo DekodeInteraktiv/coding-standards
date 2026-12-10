@@ -78,14 +78,15 @@ final class OptionsPageCapabilitySniff extends AbstractFunctionParameterSniff {
 			return;
 		}
 
-		$keys = \array_column( $items, 'key' );
-		$item = \array_search( 'capability', $keys, true );
-		if ( false === $item ) {
-			if ( \in_array( false, $keys, true ) ) {
-				$this->add_undetermined_warning( $stack_ptr );
-				return;
-			}
+		$item = ArrayHelper::find_key( $items, 'capability' );
 
+		// A computed key or a spread could set the capability.
+		if ( null === $item ) {
+			$this->add_undetermined_warning( $stack_ptr );
+			return;
+		}
+
+		if ( false === $item ) {
 			$this->add_missing_error( $stack_ptr );
 			return;
 		}

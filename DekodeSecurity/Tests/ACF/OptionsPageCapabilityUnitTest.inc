@@ -105,3 +105,31 @@ $acf->acf_add_options_page();
 		'capability' => 'level_1',
 	]
 );
+
+
+// Undetermined: a spread after the capability can replace it.
+\acf_add_options_page(
+	[
+		'page_title' => 'Site settings',
+		'capability' => 'manage_options',
+		...$args,
+	]
+);
+
+// LowCapability: the second capability replaces the first.
+\acf_add_options_page(
+	[
+		'page_title' => 'Site settings',
+		'capability' => 'manage_options',
+		'capability' => 'edit_posts',
+	]
+);
+
+// Not reported: the capability replaces what a spread before it sets.
+\acf_add_options_page(
+	[
+		...$args,
+		'page_title' => 'Site settings',
+		'capability' => 'manage_options',
+	]
+);

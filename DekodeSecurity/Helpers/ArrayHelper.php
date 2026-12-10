@@ -69,4 +69,26 @@ final class ArrayHelper {
 
 		return $items;
 	}
+
+	/**
+	 * Find the item that sets a key, the way PHP builds the array: a later item replaces an earlier one.
+	 *
+	 * @param array<int, array{key: string|false|null, ptr: int, start: int, end: int}> $items The items, as get_items() gives them.
+	 * @param string                                                                    $key   The key.
+	 *
+	 * @return int|false|null The index of the item that sets the key. False when no item sets it, and null when a
+	 *                        spread or a computed key after the last item with the key could set it.
+	 */
+	public static function find_key( array $items, string $key ): int|false|null {
+		$found = false;
+		foreach ( $items as $index => $item ) {
+			if ( $key === $item['key'] ) {
+				$found = $index;
+			} elseif ( false === $item['key'] ) {
+				$found = null;
+			}
+		}
+
+		return $found;
+	}
 }
