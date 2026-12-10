@@ -39,7 +39,6 @@
 	<rule ref="PHPCompatibilityWP" />
 	<rule ref="Generic.Arrays.DisallowLongArraySyntax.Found" />
 
-	<!-- Security sniffs: reported as warnings while projects fix their findings, after which they become errors. -->
 	<rule ref="DekodeSecurity">
 		<type>warning</type>
 	</rule>
