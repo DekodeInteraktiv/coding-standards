@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<ruleset>
+	<file>.</file>
+	<arg name="extensions" value="php" />
+	<config name="testVersion" value="8.2-" />
+	<rule ref="Dekode" />
+
+	<!-- Sniffs and their tests follow PHP_CodeSniffer's own naming: files are named after their class and the API is camelCase. -->
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>DekodeSecurity/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase">
+		<exclude-pattern>DekodeSecurity/*</exclude-pattern>
+	</rule>
+</ruleset>

@@ -49,3 +49,33 @@ Create a `phpcs.xml.dist` file in your project root with the following contents.
 	<rule ref="DekodeNoAlignment" />
 </ruleset>
 ```
+
+### Security sniffs
+
+The `Dekode` ruleset, and so `DekodeNoAlignment`, includes the `DekodeSecurity` sniffs, which report security mistakes in custom WordPress code. A project needs no change to its `phpcs.xml.dist` to get them.
+
+For now `Dekode` reports them as warnings, so projects can fix their findings first. A later release reports them as errors. A build that runs PHPCS with `-n` does not show warnings.
+
+| Sniff                                        | Requires                                                                                             | Documentation                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `DekodeSecurity.ACF.OptionsPageCapability`   | A capability that contributors do not have on every ACF options page.                                | [docs/ACF.OptionsPageCapability.md](docs/ACF.OptionsPageCapability.md)     |
+| `DekodeSecurity.Capabilities.DangerousGrant` | A stated reason for granting `unfiltered_html` or `unfiltered_upload`, and for allowing SVG uploads. | [docs/Capabilities.DangerousGrant.md](docs/Capabilities.DangerousGrant.md) |
+| `DekodeSecurity.Comments.Suppression`        | A named rule on every `phpcs:ignore` and `phpcs:disable`, and a reason when it is a security rule.   | [docs/Comments.Suppression.md](docs/Comments.Suppression.md)               |
+| `DekodeSecurity.Hooks.HandlerCapability`     | A capability check in every `wp_ajax_*` and `admin_post_*` handler.                                  | [docs/Hooks.HandlerCapability.md](docs/Hooks.HandlerCapability.md)         |
+| `DekodeSecurity.Output.UrlAttributeEscaping` | `esc_url()` for values printed into `href`, `src` and other URL attributes.                          | [docs/Output.UrlAttributeEscaping.md](docs/Output.UrlAttributeEscaping.md) |
+| `DekodeSecurity.REST.PermissionCallback`     | A capability check on every `register_rest_route()` endpoint.                                        | [docs/REST.PermissionCallback.md](docs/REST.PermissionCallback.md)         |
+
+## Development
+
+```sh
+$ composer install
+$ composer lint
+$ composer test
+```
+
+To add a sniff to `DekodeSecurity`:
+
+1. Create `DekodeSecurity/Sniffs/<Category>/<Name>Sniff.php` with the class `<Name>Sniff` in the namespace `DekodeSecurity\Sniffs\<Category>`. PHPCS picks the sniff up as `DekodeSecurity.<Category>.<Name>`, with no change to `ruleset.xml`.
+2. Report what blocks a merge as an error. A build that runs PHPCS with `-n` does not show warnings.
+3. Add the case file `DekodeSecurity/Tests/<Category>/<Name>UnitTest.inc` and the unit test `DekodeSecurity/Tests/<Category>/<Name>UnitTest.php`. The unit test extends `DekodeSecurity\Tests\SniffUnitTestCase` and lists the code it expects on each line, so a changed code fails the test.
+4. Add the sniff to the table above and give it a page in `docs/`.

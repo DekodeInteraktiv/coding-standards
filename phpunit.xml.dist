@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.5/phpunit.xsd"
+	backupGlobals="true"
+	bootstrap="./DekodeSecurity/Tests/bootstrap.php"
+	beStrictAboutTestsThatDoNotTestAnything="false"
+	colors="true">
+
+	<testsuites>
+		<testsuite name="DekodeSecurity">
+			<directory suffix="UnitTest.php">./DekodeSecurity/Tests/</directory>
+		</testsuite>
+	</testsuites>
+
+</phpunit>

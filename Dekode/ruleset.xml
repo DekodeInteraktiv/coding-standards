@@ -38,4 +38,8 @@
 
 	<rule ref="PHPCompatibilityWP" />
 	<rule ref="Generic.Arrays.DisallowLongArraySyntax.Found" />
+
+	<rule ref="DekodeSecurity">
+		<type>warning</type>
+	</rule>
 </ruleset>
