@@ -17,6 +17,8 @@ use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use PHP_CodeSniffer\Util\Tokens;
 use PHPCSUtils\Utils\Conditions;
+use PHPCSUtils\Utils\GetTokensAsString;
+use PHPCSUtils\Utils\Namespaces;
 use PHPCSUtils\Utils\PassedParameters;
 use PHPCSUtils\Utils\TextStrings;
 
@@ -42,7 +44,7 @@ final class DangerousGrantSniff implements Sniff {
 	 * @return array<int|string>
 	 */
 	public function register(): array {
-		return [ T_CONSTANT_ENCAPSED_STRING ];
+		return [ T_CONSTANT_ENCAPSED_STRING, T_CONST ];
 	}
 
 	/**
@@ -52,7 +54,17 @@ final class DangerousGrantSniff implements Sniff {
 	 * @param int  $stack_ptr  The position of the current token.
 	 */
 	public function process( File $phpcs_file, $stack_ptr ): void {
-		$tokens  = $phpcs_file->getTokens();
+		$tokens = $phpcs_file->getTokens();
+
+		if ( T_CONST === $tokens[ $stack_ptr ]['code'] ) {
+			$name = $this->find_const_true( $phpcs_file, $stack_ptr );
+			if ( false !== $name ) {
+				$this->add_unfiltered_uploads_error( $phpcs_file, $name );
+			}
+
+			return;
+		}
+
 		$content = \strtolower( TextStrings::stripQuotes( $tokens[ $stack_ptr ]['content'] ) );
 
 		if ( \in_array( $content, [ 'unfiltered_html', 'unfiltered_upload' ], true ) ) {
@@ -70,11 +82,7 @@ final class DangerousGrantSniff implements Sniff {
 
 		if ( 'allow_unfiltered_uploads' === $content ) {
 			if ( $this->is_defined_true( $phpcs_file, $stack_ptr ) ) {
-				$phpcs_file->addError(
-					'ALLOW_UNFILTERED_UPLOADS is defined here, which lets everyone with the unfiltered_upload capability upload files of every type, PHP files included. Remove it, or state why it is needed with "// phpcs:ignore DekodeSecurity.Capabilities.DangerousGrant.UnfilteredUploads -- <reason>" on the line above.',
-					$stack_ptr,
-					'UnfilteredUploads'
-				);
+				$this->add_unfiltered_uploads_error( $phpcs_file, $stack_ptr );
 			}
 
 			return;
@@ -131,7 +139,72 @@ final class DangerousGrantSniff implements Sniff {
 		return false !== $name
 			&& false !== $value
 			&& $tokens[ $stack_ptr ]['content'] === $name['clean']
-			&& ! \preg_match( '/^(?:\\\\?false|\\\\?null|0|\'0?\'|"0?")$/i', $value['clean'] );
+			&& ! $this->is_false_value( $value['clean'] );
+	}
+
+	/**
+	 * Find ALLOW_UNFILTERED_UPLOADS in a global const declaration that sets a value other than false.
+	 *
+	 * A const in a namespace declares a constant in that namespace, which WordPress does not read.
+	 *
+	 * @param File $phpcs_file The file being scanned.
+	 * @param int  $stack_ptr  The position of the const keyword.
+	 *
+	 * @return int|false The position of the constant name, false when the declaration does not set it.
+	 */
+	private function find_const_true( File $phpcs_file, int $stack_ptr ): int|false {
+		$tokens = $phpcs_file->getTokens();
+		$prev   = $phpcs_file->findPrevious( Tokens::$emptyTokens, $stack_ptr - 1, null, true );
+		if ( ( false !== $prev && T_USE === $tokens[ $prev ]['code'] )
+			|| Conditions::hasCondition( $phpcs_file, $stack_ptr, Tokens::$ooScopeTokens )
+			|| '' !== Namespaces::determineNamespace( $phpcs_file, $stack_ptr )
+		) {
+			return false;
+		}
+
+		$end = $phpcs_file->findNext( T_SEMICOLON, $stack_ptr + 1 );
+		for ( $ptr = $stack_ptr + 1; false !== $end && $ptr < $end; $ptr++ ) {
+			if ( T_STRING !== $tokens[ $ptr ]['code'] || 'ALLOW_UNFILTERED_UPLOADS' !== $tokens[ $ptr ]['content'] ) {
+				continue;
+			}
+
+			$equal = $phpcs_file->findNext( Tokens::$emptyTokens, $ptr + 1, null, true );
+			if ( false === $equal || T_EQUAL !== $tokens[ $equal ]['code'] ) {
+				continue;
+			}
+
+			$value_end = $phpcs_file->findEndOfStatement( $equal + 1 );
+			if ( T_COMMA === $tokens[ $value_end ]['code'] || T_SEMICOLON === $tokens[ $value_end ]['code'] ) {
+				--$value_end;
+			}
+
+			return $this->is_false_value( GetTokensAsString::noEmpties( $phpcs_file, $equal + 1, $value_end ) ) ? false : $ptr;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check whether a value is false, or a value PHP reads as false.
+	 *
+	 * @param string $value The value without comments and whitespace.
+	 */
+	private function is_false_value( string $value ): bool {
+		return 1 === \preg_match( '/^(?:\\\\?false|\\\\?null|0|\'0?\'|"0?")$/i', $value );
+	}
+
+	/**
+	 * Report that ALLOW_UNFILTERED_UPLOADS is set.
+	 *
+	 * @param File $phpcs_file The file being scanned.
+	 * @param int  $ptr        The position to report on.
+	 */
+	private function add_unfiltered_uploads_error( File $phpcs_file, int $ptr ): void {
+		$phpcs_file->addError(
+			'ALLOW_UNFILTERED_UPLOADS is defined here, which lets everyone with the unfiltered_upload capability upload files of every type, PHP files included. Remove it, or state why it is needed with "// phpcs:ignore DekodeSecurity.Capabilities.DangerousGrant.UnfilteredUploads -- <reason>" on the line above.',
+			$ptr,
+			'UnfilteredUploads'
+		);
 	}
 
 	/**

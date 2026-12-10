@@ -108,3 +108,17 @@ define( 'ALLOW_UNFILTERED_UPLOADS', false );
 if ( \defined( 'ALLOW_UNFILTERED_UPLOADS' ) ) {
 	return;
 }
+
+// UnfilteredUploads: a global const declares the constant, as define() does.
+const ALLOW_UNFILTERED_UPLOADS = true;
+
+// UnfilteredUploads: the constant is one of several in the declaration.
+const UPLOAD_LIMIT = 10, ALLOW_UNFILTERED_UPLOADS = 1;
+
+// Not reported: the constant is false.
+const ALLOW_UNFILTERED_UPLOADS = false;
+
+// Not reported: a class constant with the same name.
+class Upload_Settings {
+	const ALLOW_UNFILTERED_UPLOADS = true;
+}
