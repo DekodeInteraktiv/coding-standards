@@ -26,7 +26,7 @@ function delete_member(): void {
 
 ## Public handlers
 
-A handler that is meant for visitors says so on the line above its `nopriv` registration. The registration of the same action for logged-in users is then not reported.
+A handler that is meant for visitors says so on the line above its `nopriv` registration. The registration of the same action for logged-in users is then not reported, when it registers the same callback. A different callback for logged-in users is still checked.
 
 ```php
 // phpcs:ignore DekodeSecurity.Hooks.HandlerCapability.Public -- Newsletter sign-up, open to everyone.

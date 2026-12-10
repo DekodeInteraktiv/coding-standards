@@ -13,6 +13,7 @@ declare( strict_types = 1 );
 namespace DekodeSecurity\Sniffs\Hooks;
 
 use DekodeSecurity\Helpers\AbstractCallbackCapabilitySniff;
+use PHPCSUtils\Utils\GetTokensAsString;
 use PHPCSUtils\Utils\PassedParameters;
 
 /**
@@ -86,13 +87,9 @@ final class HandlerCapabilitySniff extends AbstractCallbackCapabilitySniff {
 			return;
 		}
 
-		if ( $is_complete ) {
-			$public = $matches[3] . '_nopriv' . $matches[5];
-			if ( false !== $this->phpcsFile->findNext( T_CONSTANT_ENCAPSED_STRING, 0, null, false, "'" . $public . "'" )
-				|| false !== $this->phpcsFile->findNext( T_CONSTANT_ENCAPSED_STRING, 0, null, false, '"' . $public . '"' )
-			) {
-				return;
-			}
+		// The same callback is also registered for visitors, where it is reported as Public.
+		if ( $is_complete && $this->is_registered_for_visitors( $matches[3] . '_nopriv' . $matches[5], $callback ) ) {
+			return;
 		}
 
 		$function = $this->find_callback( $callback['start'], $callback['end'], $stack_ptr );
@@ -119,5 +116,33 @@ final class HandlerCapabilitySniff extends AbstractCallbackCapabilitySniff {
 			'NoCapabilityCheck',
 			[ $name, $function['name'] ]
 		);
+	}
+
+	/**
+	 * Check whether an add_action() or add_filter() call in this file registers a callback on the hook for visitors.
+	 *
+	 * @param string $hook     The hook for visitors, such as wp_ajax_nopriv_save.
+	 * @param array  $callback The callback parameter of the handler for logged-in users.
+	 */
+	private function is_registered_for_visitors( string $hook, array $callback ): bool {
+		$callback = GetTokensAsString::noEmpties( $this->phpcsFile, $callback['start'], $callback['end'] );
+
+		for ( $ptr = $this->phpcsFile->findNext( T_STRING, 0 ); false !== $ptr; $ptr = $this->phpcsFile->findNext( T_STRING, $ptr + 1 ) ) {
+			if ( ! isset( $this->target_functions[ \strtolower( $this->tokens[ $ptr ]['content'] ) ] ) || ! $this->is_targetted_token( $ptr ) ) {
+				continue;
+			}
+
+			$parameters = PassedParameters::getParameters( $this->phpcsFile, $ptr );
+			$other_hook = PassedParameters::getParameterFromStack( $parameters, 1, 'hook_name' );
+			$other      = PassedParameters::getParameterFromStack( $parameters, 2, 'callback' );
+			if ( false !== $other_hook && false !== $other
+				&& \in_array( $other_hook['clean'], [ "'" . $hook . "'", '"' . $hook . '"' ], true )
+				&& GetTokensAsString::noEmpties( $this->phpcsFile, $other['start'], $other['end'] ) === $callback
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

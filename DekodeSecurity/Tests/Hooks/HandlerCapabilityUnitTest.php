@@ -41,6 +41,9 @@ final class HandlerCapabilityUnitTest extends SniffUnitTestCase {
 					134 => 'NoCapabilityCheck', // A handler registered with add_filter().
 					137 => 'Public', // The admin-post.php hook for visitors who send no action.
 					143 => 'NoCapabilityCheck', // An action that starts with nopriv.
+					156 => 'Public', // The handler for visitors has another callback than the one below.
+					159 => 'NoCapabilityCheck', // The callback is not the one registered for visitors.
+					163 => 'NoCapabilityCheck', // The hook for visitors is only named in remove_action().
 				];
 
 			case 'HandlerCapabilityUnitTest.2.inc':

@@ -134,7 +134,7 @@ function checked_thing(): void {
 \add_filter( 'wp_ajax_filter_thing', 'delete_thing' );
 
 // Public: the admin-post.php hook for visitors who send no action.
-\add_action( 'admin_post_nopriv', 'sign_up' );
+\add_action( 'admin_post_nopriv', 'delete_thing' );
 
 // Not reported: the same hook for logged-in users, which the case above reports.
 \add_action( 'admin_post', 'delete_thing' );
@@ -151,3 +151,13 @@ function checked_thing(): void {
 // Not reported: hooks that only start the same way.
 \add_action( 'wp_ajaxify', 'delete_thing' );
 \add_action( 'admin_postpone', 'delete_thing' );
+
+// Public: the handler for visitors has another callback than the one below.
+\add_action( 'wp_ajax_nopriv_delete_item', 'load_more' );
+
+// NoCapabilityCheck: the callback for logged-in users is not the one registered for visitors.
+\add_action( 'wp_ajax_delete_item', 'delete_thing' );
+
+// NoCapabilityCheck: the hook for visitors is only named in remove_action().
+\remove_action( 'wp_ajax_nopriv_remove_thing', 'delete_thing' );
+\add_action( 'wp_ajax_remove_thing', 'delete_thing' );
