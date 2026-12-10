@@ -10,39 +10,43 @@
 
 namespace DekodeSecurity\Tests\Capabilities;
 
-use PHP_CodeSniffer\Tests\Standards\AbstractSniffUnitTest;
+use DekodeSecurity\Tests\SniffUnitTestCase;
 
 /**
  * Class DangerousGrantUnitTest
  */
-final class DangerousGrantUnitTest extends AbstractSniffUnitTest {
+final class DangerousGrantUnitTest extends SniffUnitTestCase {
 
 	/**
-	 * Get a list of errors the sniff is expected to report.
+	 * Get the codes of the errors the sniff is expected to report.
 	 *
-	 * @return array<int, int> The line numbers as keys, the number of errors per line as values.
+	 * @param string $test_file The name of the case file.
+	 *
+	 * @return array<int, string|string[]> The line numbers as keys, the code or codes reported on the line as values.
 	 */
-	protected function getErrorList() {
+	protected function getErrorCodes( string $test_file ): array {
 		return [
-			13  => 1, // Granted to a role.
-			19  => 1, // Mapped to another capability.
-			26  => 1, // Unfiltered uploads given to a user.
-			32  => 1, // Added in an upload_mimes filter.
-			35  => 1, // Both extensions in one key.
-			38  => 1, // Added as an array item.
-			43  => 1, // Added in an arrow function.
-			82  => 1, // Added in an arrow function that follows another one.
-			88  => 1, // A constant that a function in this file uses.
-			102 => 1, // ALLOW_UNFILTERED_UPLOADS is defined.
+			13  => 'UnfilteredCapability', // Granted to a role.
+			19  => 'UnfilteredCapability', // Mapped to another capability.
+			26  => 'UnfilteredCapability', // Unfiltered uploads given to a user.
+			32  => 'SvgUpload', // Added in an upload_mimes filter.
+			35  => 'SvgUpload', // Both extensions in one key.
+			38  => 'SvgUpload', // Added as an array item.
+			43  => 'SvgUpload', // Added in an arrow function.
+			82  => 'SvgUpload', // Added in an arrow function that follows another one.
+			88  => 'SvgUpload', // A constant that a function in this file uses.
+			102 => 'UnfilteredUploads', // ALLOW_UNFILTERED_UPLOADS is defined.
 		];
 	}
 
 	/**
-	 * Get a list of warnings the sniff is expected to report.
+	 * Get the codes of the warnings the sniff is expected to report.
 	 *
-	 * @return array<int, int> The line numbers as keys, the number of warnings per line as values.
+	 * @param string $test_file The name of the case file.
+	 *
+	 * @return array<int, string|string[]> The line numbers as keys, the code or codes reported on the line as values.
 	 */
-	protected function getWarningList() {
+	protected function getWarningCodes( string $test_file ): array {
 		return [];
 	}
 }

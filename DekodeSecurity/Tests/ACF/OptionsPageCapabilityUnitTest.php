@@ -10,40 +10,44 @@
 
 namespace DekodeSecurity\Tests\ACF;
 
-use PHP_CodeSniffer\Tests\Standards\AbstractSniffUnitTest;
+use DekodeSecurity\Tests\SniffUnitTestCase;
 
 /**
  * Class OptionsPageCapabilityUnitTest
  */
-final class OptionsPageCapabilityUnitTest extends AbstractSniffUnitTest {
+final class OptionsPageCapabilityUnitTest extends SniffUnitTestCase {
 
 	/**
-	 * Get a list of errors the sniff is expected to report.
+	 * Get the codes of the errors the sniff is expected to report.
 	 *
-	 * @return array<int, int> The line numbers as keys, the number of errors per line as values.
+	 * @param string $test_file The name of the case file.
+	 *
+	 * @return array<int, string|string[]> The line numbers as keys, the code or codes reported on the line as values.
 	 */
-	protected function getErrorList() {
+	protected function getErrorCodes( string $test_file ): array {
 		return [
-			14  => 1, // No settings.
-			17  => 1, // Only a page title.
-			20  => 1, // Settings without a capability.
-			28  => 1, // A sub page without a capability.
-			39  => 1, // The default capability is written out.
-			47  => 1, // Every logged-in user.
-			97  => 1, // A capability that every user has.
-			105 => 1, // A user level that contributors have.
+			14  => 'Missing', // No settings.
+			17  => 'Missing', // Only a page title.
+			20  => 'Missing', // Settings without a capability.
+			28  => 'Missing', // A sub page without a capability.
+			39  => 'LowCapability', // The default capability is written out.
+			47  => 'LowCapability', // Every logged-in user.
+			97  => 'LowCapability', // A capability that every user has.
+			105 => 'LowCapability', // A user level that contributors have.
 		];
 	}
 
 	/**
-	 * Get a list of warnings the sniff is expected to report.
+	 * Get the codes of the warnings the sniff is expected to report.
 	 *
-	 * @return array<int, int> The line numbers as keys, the number of warnings per line as values.
+	 * @param string $test_file The name of the case file.
+	 *
+	 * @return array<int, string|string[]> The line numbers as keys, the code or codes reported on the line as values.
 	 */
-	protected function getWarningList() {
+	protected function getWarningCodes( string $test_file ): array {
 		return [
-			52 => 1, // The settings are a variable.
-			55 => 1, // A spread inside the settings.
+			52 => 'Undetermined', // The settings are a variable.
+			55 => 'Undetermined', // A spread inside the settings.
 		];
 	}
 }

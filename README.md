@@ -89,5 +89,5 @@ To add a sniff to `DekodeSecurity`:
 
 1. Create `DekodeSecurity/Sniffs/<Category>/<Name>Sniff.php` with the class `<Name>Sniff` in the namespace `DekodeSecurity\Sniffs\<Category>`. PHPCS picks the sniff up as `DekodeSecurity.<Category>.<Name>`, with no change to `ruleset.xml`.
 2. Report what blocks a merge as an error. A build that runs PHPCS with `-n` does not show warnings.
-3. Add the case file `DekodeSecurity/Tests/<Category>/<Name>UnitTest.inc` and the unit test `DekodeSecurity/Tests/<Category>/<Name>UnitTest.php`.
+3. Add the case file `DekodeSecurity/Tests/<Category>/<Name>UnitTest.inc` and the unit test `DekodeSecurity/Tests/<Category>/<Name>UnitTest.php`. The unit test extends `DekodeSecurity\Tests\SniffUnitTestCase` and lists the code it expects on each line, so a changed code fails the test.
 4. Add the sniff to the table above and give it a page in `docs/`.
