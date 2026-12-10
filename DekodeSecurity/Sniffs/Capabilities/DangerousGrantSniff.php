@@ -67,6 +67,7 @@ final class DangerousGrantSniff implements Sniff {
 
 		$content = \strtolower( TextStrings::stripQuotes( $tokens[ $stack_ptr ]['content'] ) );
 
+		// phpcs:ignore DekodeSecurity.Capabilities.DangerousGrant.UnfilteredCapability -- The sniff looks for these names, it does not grant them.
 		if ( \in_array( $content, [ 'unfiltered_html', 'unfiltered_upload' ], true ) ) {
 			if ( ! $this->is_safe_argument( $phpcs_file, $stack_ptr ) ) {
 				$phpcs_file->addError(

@@ -50,23 +50,11 @@ Create a `phpcs.xml.dist` file in your project root with the following contents.
 </ruleset>
 ```
 
-### DekodeSecurity ruleset
+### Security sniffs
 
-`DekodeSecurity` holds sniffs that fail a build on security mistakes in custom WordPress code. It is used next to `Dekode` or `DekodeNoAlignment`:
+The `Dekode` ruleset, and so `DekodeNoAlignment`, includes the `DekodeSecurity` sniffs, which report security mistakes in custom WordPress code. A project needs no change to its `phpcs.xml.dist` to get them.
 
-```xml
-<?xml version="1.0"?>
-<ruleset>
-	<file>.</file>
-	<arg name="extensions" value="php" />
-	<config name="testVersion" value="8.2" />
-	<config name="text_domain" value="block-theme,default" />
-	<rule ref="Dekode" />
-	<rule ref="DekodeSecurity" />
-</ruleset>
-```
-
-The sniffs report errors, so add the rule in the round in which the project's findings are fixed.
+For now `Dekode` reports them as warnings, so projects can fix their findings first. A later release reports them as errors. A build that runs PHPCS with `-n` does not show warnings.
 
 | Sniff                                        | Requires                                                                                             | Documentation                                                              |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
