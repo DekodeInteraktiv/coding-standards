@@ -54,9 +54,9 @@ foreach ( $iterator as $file ) {
 	}
 
 	// The path relative to the standard directory, without the extension:
-	// Tests/REST/PermissionCallbackUnitTest.
-	$relative = substr( $file->getPathname(), strlen( $prefix ), -4 );
-	$parts    = explode( DIRECTORY_SEPARATOR, $relative );
+	// Tests/REST/PermissionCallbackUnitTest. On Windows the path mixes both separators.
+	$relative = str_replace( '\\', '/', substr( $file->getPathname(), strlen( $prefix ), -4 ) );
+	$parts    = explode( '/', $relative );
 	array_shift( $parts ); // Drop "Tests".
 
 	$class = 'DekodeSecurity\\Tests\\' . implode( '\\', $parts );
