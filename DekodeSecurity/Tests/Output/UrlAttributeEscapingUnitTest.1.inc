@@ -59,7 +59,7 @@ $html = '<a href="' . $escaper->esc_attr( $url ) . '">';
 $html = "<a href='" . esc_url_raw( $url ) . "'>";
 
 // UnencodedQuote: sanitize_url(), which is esc_url_raw() under another name.
-$html = '<img src="' . \sanitize_url( $image ) . '">';
+$html = "<img src='" . \sanitize_url( $image ) . "'>";
 
 // UnencodedQuote: esc_js() turns the quote that esc_url() encoded back into a quote.
 $html = "<a href='" . esc_js( esc_url( $url ) ) . "'>";
@@ -119,3 +119,13 @@ $script = 'var src = "' . esc_js( $value ) . '";';
 
 // Not reported: a script in a string.
 $script = '<script>action = "' . esc_js( $value ) . '";</script>';
+
+// Not reported: esc_url_raw() strips a double quote, so it can not end a double-quoted attribute.
+$html = '<a href="' . esc_url_raw( $url ) . '">';
+$html = '<a href="' . wp_kses_post( esc_url_raw( $url ) ) . '">';
+
+// Not reported: esc_js() encodes a double quote.
+$html = '<a href="' . esc_js( esc_url( $url ) ) . '">';
+?>
+<!-- Not reported: esc_url_raw() in a double-quoted attribute in a template. -->
+<a href="<?php echo esc_url_raw( $url ); ?>">Link</a>

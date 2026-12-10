@@ -5,7 +5,7 @@
 | Code             | Level | Reported when                                                                                                                                                                                                                                             |
 | ---------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `WrongFunction`  | error | The value of an `href`, `src`, `action`, `formaction` or `poster` attribute is printed with `esc_attr()`, `esc_html()`, `esc_js()`, `esc_textarea()`, `sanitize_text_field()`, `wp_kses()`, `wp_kses_data()`, `wp_kses_post()` or `wp_strip_all_tags()`. |
-| `UnencodedQuote` | error | The value of such an attribute is printed with `esc_url_raw()` or `sanitize_url()`, with `esc_js( esc_url() )`, or with `esc_url_raw()` inside a function that does not encode quotes, such as `wp_kses_post( esc_url_raw() )`.                           |
+| `UnencodedQuote` | error | The value of such an attribute in single quotes is printed with `esc_url_raw()` or `sanitize_url()`, with `esc_js( esc_url() )`, or with `esc_url_raw()` inside a function that does not encode quotes, such as `wp_kses_post( esc_url_raw() )`.                           |
 
 `esc_url_raw()` is for a URL that is saved, sent in a request or used in a redirect. `esc_url()` is for a URL that is printed.
 

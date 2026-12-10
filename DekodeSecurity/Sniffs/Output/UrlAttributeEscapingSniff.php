@@ -115,13 +115,18 @@ final class UrlAttributeEscapingSniff implements Sniff {
 
 		// A colon before the name is a Vue or Alpine binding, which holds JavaScript, unless it is xlink:href.
 		if ( null === $html
-			|| ! \preg_match( '/(?:^|[\s"\'<]|xlink:)(href|src|action|formaction|poster)\s*=\s*\\\\?["\']$/i', $html, $matches )
+			|| ! \preg_match( '/(?:^|[\s"\'<]|xlink:)(href|src|action|formaction|poster)\s*=\s*\\\\?(["\'])$/i', $html, $matches )
 			|| $this->is_script( $html )
 		) {
 			return;
 		}
 
 		if ( $unencoded ) {
+			// A double quote is stripped by esc_url_raw() and encoded by esc_js(), so only a single-quoted attribute is open.
+			if ( "'" !== $matches[2] ) {
+				return;
+			}
+
 			$phpcs_file->addError(
 				'The %1$s attribute is printed with %2$s, which does not encode a single quote, so the value can end a single-quoted attribute and add its own. Use esc_url() to print a URL.',
 				$stack_ptr,
