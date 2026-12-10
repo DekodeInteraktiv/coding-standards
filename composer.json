@@ -17,6 +17,7 @@
 		"DekodeInteraktiv"
 	],
 	"require": {
+		"php": ">=8.0",
 		"dealerdirect/phpcodesniffer-composer-installer": "~1.2.0",
 		"phpcompatibility/phpcompatibility-wp": "~2.1.7",
 		"phpcsstandards/phpcsutils": "^1.2.3",
