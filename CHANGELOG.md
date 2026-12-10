@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.6.1
+
+- Add new [DekodeSecurity ruleset](https://github.com/DekodeInteraktiv/coding-standards/pull/37). `Dekode` and `DekodeNoAlignment` include its sniffs as warnings.
+- Require PHP 8.0 or later, PHP_CodeSniffer 3.13.5 or later and PHPCSUtils 1.2.3 or later.
+
 ## 6.6.0
 
 - Upgrade to WordPress Coding Standards [3.4.1](https://github.com/WordPress/WordPress-Coding-Standards/releases/tag/3.4.1).
