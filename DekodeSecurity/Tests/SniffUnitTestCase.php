@@ -14,11 +14,25 @@ namespace DekodeSecurity\Tests;
 
 use PHP_CodeSniffer\Files\LocalFile;
 use PHP_CodeSniffer\Tests\Standards\AbstractSniffUnitTest;
+use PHPUnit\Framework\Attributes\Before;
 
 /**
  * Class SniffUnitTestCase
  */
 abstract class SniffUnitTestCase extends AbstractSniffUnitTest {
+
+	/**
+	 * Set up the standard and test directories before each test.
+	 *
+	 * PHP_CodeSniffer marks the parent method with the `@before` annotation,
+	 * which PHPUnit 12 and later no longer read, so the attribute is needed.
+	 *
+	 * @return void
+	 */
+	#[Before]
+	protected function setUpPrerequisites() { // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found -- Adds the attribute.
+		parent::setUpPrerequisites();
+	}
 
 	/**
 	 * Get the codes of the errors the sniff is expected to report.
